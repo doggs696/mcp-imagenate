@@ -139,6 +139,7 @@ Add to your `claude_desktop_config.json`:
 | `model`        | see Models above                                       | `"gpt-image-2"`   | Model to use (available models depend on configured API keys)                 |
 | `resolution`   | `"1K"` \| `"2K"` \| `"4K"`                            | `"1K"`            | Output image resolution                                                       |
 | `aspectRatio`  | see below                                              | `"1:1"`           | Aspect ratio of the image                                                     |
+| `quality`      | `"auto"` \| `"low"` \| `"medium"` \| `"high"`          | derived from `resolution` | Rendering quality, independent of resolution (OpenAI gpt-image models only). Omitted, it follows the resolution: 1K→low, 2K→medium, 4K→high |
 | `mode`         | `"image"` \| `"image_and_text"`                        | `"image"`         | Return image only, or image with description (Google models only)             |
 | `thinking`     | `"none"` \| `"auto"`                                   | `"auto"`          | Controls model thinking (Google models only)                                  |
 | `outputDir`    | `string`                                               | `"."`             | Directory where images will be saved                                          |
@@ -166,6 +167,10 @@ Returns a JSON object:
 ```
 
 > `description` is only present when `mode` is `"image_and_text"`.
+>
+> `settings.quality` is present for providers that have a quality setting, and
+> reports the value that actually ran — including the one derived from
+> `resolution` when the request left `quality` unset.
 
 ## Use as a library
 

@@ -18,11 +18,13 @@ export {
 export {
   generateImageToDisk,
   ASPECT_RATIOS,
+  IMAGE_QUALITIES,
   RESOLUTIONS,
   type AspectRatio,
   type GenerateImageOptions,
   type GenerateImageOutcome,
   type GenerationMode,
+  type ImageQuality,
   type Resolution,
   type Thinking,
 } from "./generate.js";

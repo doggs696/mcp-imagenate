@@ -34,8 +34,10 @@ export type Resolution = "1K" | "2K" | "4K";
 export type AspectRatio = "1:1" | "2:3" | "3:2" | "3:4" | "4:3" | "9:16" | "16:9" | "21:9";
 export type GenerationMode = "image" | "image_and_text";
 export type Thinking = "none" | "auto";
+export type ImageQuality = "auto" | "low" | "medium" | "high";
 
 export const RESOLUTIONS: Resolution[] = ["1K", "2K", "4K"];
+export const IMAGE_QUALITIES: ImageQuality[] = ["auto", "low", "medium", "high"];
 export const ASPECT_RATIOS: AspectRatio[] = [
   "1:1",
   "2:3",
@@ -55,6 +57,11 @@ export interface GenerateImageOptions {
   model: string;
   resolution?: Resolution;
   aspectRatio?: AspectRatio;
+  /**
+   * OpenAI gpt-image models only; ignored elsewhere. Left unset, the provider
+   * derives a quality from `resolution` as it always has.
+   */
+  quality?: ImageQuality;
   /** Google models only; ignored elsewhere. */
   mode?: GenerationMode;
   /** Google models only; ignored elsewhere. */
@@ -86,6 +93,8 @@ export interface GenerateImageOutcome {
     resolution: Resolution;
     aspectRatio: AspectRatio;
     mode: GenerationMode;
+    /** The quality that actually ran, for providers that have the notion. */
+    quality?: ImageQuality;
   };
 }
 
@@ -140,6 +149,7 @@ export async function generateImageToDisk(
     model,
     resolution = "1K",
     aspectRatio = "1:1",
+    quality,
     mode = "image",
     thinking = "auto",
     outputDir = ".",
@@ -175,6 +185,7 @@ export async function generateImageToDisk(
     modelId,
     resolution,
     aspectRatio,
+    quality,
     mode,
     thinking,
     inputImages: buffers.length > 0 ? buffers : undefined,
@@ -199,6 +210,12 @@ export async function generateImageToDisk(
     savedFiles,
     settings: { resolution, aspectRatio, mode },
   };
+  // Providers report back the quality they settled on, so a caller that left
+  // `quality` unset still sees what ran rather than having to infer it.
+  const effectiveQuality = result.quality ?? quality;
+  if (effectiveQuality) {
+    outcome.settings.quality = effectiveQuality;
+  }
   if (result.description) {
     outcome.description = result.description;
   }

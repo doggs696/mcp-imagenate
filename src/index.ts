@@ -3,7 +3,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import * as path from "path";
-import { ASPECT_RATIOS, generateImageToDisk, RESOLUTIONS } from "./generate.js";
+import {
+  ASPECT_RATIOS,
+  generateImageToDisk,
+  IMAGE_QUALITIES,
+  RESOLUTIONS,
+} from "./generate.js";
 import { createRegistry, keysFromEnv } from "./providers/registry.js";
 import { getDefaultOutputBaseDir } from "./sandbox.js";
 
@@ -62,6 +67,16 @@ const GenerateImageSchema = {
     .default("1:1")
     .describe("Aspect ratio of the generated image"),
 
+  quality: z
+    .enum(IMAGE_QUALITIES as [string, ...string[]])
+    .optional()
+    .describe(
+      "Rendering quality (OpenAI gpt-image models only; ignored elsewhere). " +
+        "Independent of resolution, so 1K at high quality is a valid combination. " +
+        "Higher quality costs more and takes longer. " +
+        "Omit to derive the quality from resolution (1K=low, 2K=medium, 4K=high)",
+    ),
+
   mode: z
     .enum(["image", "image_and_text"])
     .default("image")
@@ -116,6 +131,7 @@ server.registerTool(
     model,
     resolution,
     aspectRatio,
+    quality,
     mode,
     outputDir,
     thinking,
@@ -127,6 +143,7 @@ server.registerTool(
       model,
       resolution: resolution as "1K" | "2K" | "4K",
       aspectRatio: aspectRatio as "1:1",
+      quality: quality as "auto" | "low" | "medium" | "high" | undefined,
       mode,
       thinking,
       outputDir,

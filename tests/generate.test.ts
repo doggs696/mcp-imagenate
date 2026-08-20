@@ -26,6 +26,7 @@ function fakeRegistry(
             images: result.images ?? [Buffer.from("fake-png-bytes")],
             mimeType: result.mimeType ?? "image/png",
             ...(result.description ? { description: result.description } : {}),
+            ...(result.quality ? { quality: result.quality } : {}),
           };
         },
       };
@@ -119,14 +120,51 @@ describe("generateImageToDisk", () => {
       model: "fake-model",
       resolution: "2K",
       aspectRatio: "16:9",
+      quality: "high",
       mode: "image_and_text",
       thinking: "none",
       outputDir: tmpDir,
     });
     assert.equal(seen?.resolution, "2K");
     assert.equal(seen?.aspectRatio, "16:9");
+    assert.equal(seen?.quality, "high");
     assert.equal(seen?.mode, "image_and_text");
     assert.equal(seen?.thinking, "none");
+  });
+
+  it("leaves quality unset when the caller omits it", async () => {
+    let seen: GenerateParams | undefined;
+    await generateImageToDisk({
+      registry: fakeRegistry({}, (p) => {
+        seen = p;
+      }),
+      prompt: "a cat",
+      model: "fake-model",
+      resolution: "4K",
+      outputDir: tmpDir,
+    });
+    assert.equal(seen?.quality, undefined);
+  });
+
+  it("reports the quality the provider settled on", async () => {
+    const outcome = await generateImageToDisk({
+      registry: fakeRegistry({ quality: "medium" }),
+      prompt: "a cat",
+      model: "fake-model",
+      outputDir: tmpDir,
+    });
+    assert.equal(outcome.settings.quality, "medium");
+  });
+
+  it("falls back to the requested quality when the provider reports none", async () => {
+    const outcome = await generateImageToDisk({
+      registry: fakeRegistry(),
+      prompt: "a cat",
+      model: "fake-model",
+      quality: "low",
+      outputDir: tmpDir,
+    });
+    assert.equal(outcome.settings.quality, "low");
   });
 
   it("defaults to 1K / 1:1 / image when nothing is specified", async () => {
