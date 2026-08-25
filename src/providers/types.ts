@@ -5,6 +5,8 @@ export interface GenerateParams {
   aspectRatio: string;
   /** Requested quality. Unset means "derive one from `resolution`". */
   quality?: "auto" | "low" | "medium" | "high";
+  /** Requested background. Unset means the provider default (auto). */
+  background?: "auto" | "transparent" | "opaque";
   mode: "image" | "image_and_text";
   thinking: "none" | "auto";
   inputImages?: Buffer[];
@@ -17,6 +19,8 @@ export interface GenerateResult {
   description?: string;
   /** The quality the provider actually sent; unset when it has no such knob. */
   quality?: "auto" | "low" | "medium" | "high";
+  /** The background the provider actually sent; unset when it has no such knob. */
+  background?: "auto" | "transparent" | "opaque";
 }
 
 export type ProviderFn = (params: GenerateParams) => Promise<GenerateResult>;

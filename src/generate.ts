@@ -35,9 +35,11 @@ export type AspectRatio = "1:1" | "2:3" | "3:2" | "3:4" | "4:3" | "9:16" | "16:9
 export type GenerationMode = "image" | "image_and_text";
 export type Thinking = "none" | "auto";
 export type ImageQuality = "auto" | "low" | "medium" | "high";
+export type ImageBackground = "auto" | "transparent" | "opaque";
 
 export const RESOLUTIONS: Resolution[] = ["1K", "2K", "4K"];
 export const IMAGE_QUALITIES: ImageQuality[] = ["auto", "low", "medium", "high"];
+export const IMAGE_BACKGROUNDS: ImageBackground[] = ["auto", "transparent", "opaque"];
 export const ASPECT_RATIOS: AspectRatio[] = [
   "1:1",
   "2:3",
@@ -62,6 +64,11 @@ export interface GenerateImageOptions {
    * derives a quality from `resolution` as it always has.
    */
   quality?: ImageQuality;
+  /**
+   * OpenAI gpt-image models only; ignored elsewhere. "transparent" returns a
+   * real alpha channel; "auto" leaves the choice to the model.
+   */
+  background?: ImageBackground;
   /** Google models only; ignored elsewhere. */
   mode?: GenerationMode;
   /** Google models only; ignored elsewhere. */
@@ -95,6 +102,8 @@ export interface GenerateImageOutcome {
     mode: GenerationMode;
     /** The quality that actually ran, for providers that have the notion. */
     quality?: ImageQuality;
+    /** The background that actually ran, for providers that have the notion. */
+    background?: ImageBackground;
   };
 }
 
@@ -150,6 +159,7 @@ export async function generateImageToDisk(
     resolution = "1K",
     aspectRatio = "1:1",
     quality,
+    background,
     mode = "image",
     thinking = "auto",
     outputDir = ".",
@@ -186,6 +196,7 @@ export async function generateImageToDisk(
     resolution,
     aspectRatio,
     quality,
+    background,
     mode,
     thinking,
     inputImages: buffers.length > 0 ? buffers : undefined,
@@ -215,6 +226,10 @@ export async function generateImageToDisk(
   const effectiveQuality = result.quality ?? quality;
   if (effectiveQuality) {
     outcome.settings.quality = effectiveQuality;
+  }
+  const effectiveBackground = result.background ?? background;
+  if (effectiveBackground) {
+    outcome.settings.background = effectiveBackground;
   }
   if (result.description) {
     outcome.description = result.description;

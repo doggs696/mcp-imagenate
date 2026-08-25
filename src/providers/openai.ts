@@ -49,6 +49,10 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
   const generate = async (params: GenerateParams): Promise<GenerateResult> => {
     const size = resolveSize(params.resolution, params.aspectRatio);
     const quality = params.quality ?? resolveQuality(params.resolution);
+    // "auto" lets the model decide, and for a cutout it decides wrong: it
+    // paints a checkerboard as if it were drawing transparency. Only
+    // "transparent" actually returns an alpha channel.
+    const background = params.background ?? "auto";
 
     const result = params.inputImages?.length
       ? await client.images.edit({
@@ -65,7 +69,7 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
           size: size as "1024x1024",
           quality,
           output_format: "png",
-          background: "auto",
+          background,
         })
       : await client.images.generate({
           model: params.modelId,
@@ -75,7 +79,7 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
           quality,
           output_format: "png",
           moderation: "auto",
-          background: "auto",
+          background,
         });
 
     const images = (result.data ?? [])
@@ -86,7 +90,7 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
       throw new Error(`No images were returned by ${params.modelId}`);
     }
 
-    return { images, mimeType: "image/png", quality };
+    return { images, mimeType: "image/png", quality, background };
   };
 
   return {

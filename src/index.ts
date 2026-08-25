@@ -6,6 +6,7 @@ import * as path from "path";
 import {
   ASPECT_RATIOS,
   generateImageToDisk,
+  IMAGE_BACKGROUNDS,
   IMAGE_QUALITIES,
   RESOLUTIONS,
 } from "./generate.js";
@@ -77,6 +78,17 @@ const GenerateImageSchema = {
         "Omit to derive the quality from resolution (1K=low, 2K=medium, 4K=high)",
     ),
 
+  background: z
+    .enum(IMAGE_BACKGROUNDS as [string, ...string[]])
+    .optional()
+    .describe(
+      "Background handling (OpenAI gpt-image models only; ignored elsewhere). " +
+        "transparent returns a PNG with a real alpha channel - use it for cutouts, " +
+        "stickers and parts meant to be layered. opaque always fills the background. " +
+        "Omit or auto lets the model decide, which for a cutout often means it paints " +
+        "a checkerboard pattern instead of returning real transparency.",
+    ),
+
   mode: z
     .enum(["image", "image_and_text"])
     .default("image")
@@ -132,6 +144,7 @@ server.registerTool(
     resolution,
     aspectRatio,
     quality,
+    background,
     mode,
     outputDir,
     thinking,
@@ -144,6 +157,7 @@ server.registerTool(
       resolution: resolution as "1K" | "2K" | "4K",
       aspectRatio: aspectRatio as "1:1",
       quality: quality as "auto" | "low" | "medium" | "high" | undefined,
+      background: background as "auto" | "transparent" | "opaque" | undefined,
       mode,
       thinking,
       outputDir,
