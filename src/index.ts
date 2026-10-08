@@ -89,6 +89,17 @@ const GenerateImageSchema = {
         "a checkerboard pattern instead of returning real transparency.",
     ),
 
+  size: z
+    .string()
+    .regex(/^\d+x\d+$/)
+    .optional()
+    .describe(
+      'Exact output size as "WIDTHxHEIGHT", e.g. "1536x864" for a true 16:9 at 1K scale ' +
+        "(OpenAI gpt-image models only; ignored elsewhere). Overrides resolution + aspectRatio, " +
+        "whose 1K table maps 16:9 to 1536x1024 (3:2). Limits: both edges multiples of 16, " +
+        "neither edge over 3840, aspect ratio between 1:3 and 3:1, total pixels 655,360-8,294,400.",
+    ),
+
   mode: z
     .enum(["image", "image_and_text"])
     .default("image")
@@ -145,6 +156,7 @@ server.registerTool(
     aspectRatio,
     quality,
     background,
+    size,
     mode,
     outputDir,
     thinking,
@@ -158,6 +170,7 @@ server.registerTool(
       aspectRatio: aspectRatio as "1:1",
       quality: quality as "auto" | "low" | "medium" | "high" | undefined,
       background: background as "auto" | "transparent" | "opaque" | undefined,
+      size,
       mode,
       thinking,
       outputDir,

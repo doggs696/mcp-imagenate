@@ -7,6 +7,8 @@ export interface GenerateParams {
   quality?: "auto" | "low" | "medium" | "high";
   /** Requested background. Unset means the provider default (auto). */
   background?: "auto" | "transparent" | "opaque";
+  /** Exact "WIDTHxHEIGHT". Unset means "derive one from resolution + aspectRatio". */
+  size?: string;
   mode: "image" | "image_and_text";
   thinking: "none" | "auto";
   inputImages?: Buffer[];
@@ -21,6 +23,8 @@ export interface GenerateResult {
   quality?: "auto" | "low" | "medium" | "high";
   /** The background the provider actually sent; unset when it has no such knob. */
   background?: "auto" | "transparent" | "opaque";
+  /** The size the provider actually sent; unset when it has no such knob. */
+  size?: string;
 }
 
 export type ProviderFn = (params: GenerateParams) => Promise<GenerateResult>;

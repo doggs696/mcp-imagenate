@@ -51,6 +51,38 @@ export const ASPECT_RATIOS: AspectRatio[] = [
   "21:9",
 ];
 
+/**
+ * Check an exact "WIDTHxHEIGHT" against OpenAI's documented limits for custom
+ * gpt-image sizes: both edges multiples of 16, neither edge over 3840, long to
+ * short side at most 3:1, and 655,360 to 8,294,400 pixels in total. Rejecting
+ * here costs nothing; letting the API reject it costs a round trip.
+ */
+export function validateImageSize(size: string): void {
+  const match = /^(\d+)x(\d+)$/.exec(size);
+  if (!match) {
+    throw new Error(`size must look like "WIDTHxHEIGHT" (e.g. "1536x864"), got "${size}"`);
+  }
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  const problems: string[] = [];
+  if (width % 16 !== 0 || height % 16 !== 0) {
+    problems.push("both edges must be multiples of 16");
+  }
+  if (width > 3840 || height > 3840) {
+    problems.push("neither edge may exceed 3840");
+  }
+  if (Math.max(width, height) > 3 * Math.min(width, height)) {
+    problems.push("the aspect ratio must be between 1:3 and 3:1");
+  }
+  const pixels = width * height;
+  if (pixels < 655_360 || pixels > 8_294_400) {
+    problems.push(`total pixels must be 655,360-8,294,400 (got ${pixels.toLocaleString("en-US")})`);
+  }
+  if (problems.length > 0) {
+    throw new Error(`Invalid size "${size}": ${problems.join("; ")}`);
+  }
+}
+
 export interface GenerateImageOptions {
   /** Registry to resolve `model` against. */
   registry: ImageRegistry;
@@ -69,6 +101,11 @@ export interface GenerateImageOptions {
    * real alpha channel; "auto" leaves the choice to the model.
    */
   background?: ImageBackground;
+  /**
+   * OpenAI gpt-image models only; ignored elsewhere. An exact "WIDTHxHEIGHT"
+   * that overrides the size derived from `resolution` and `aspectRatio`.
+   */
+  size?: string;
   /** Google models only; ignored elsewhere. */
   mode?: GenerationMode;
   /** Google models only; ignored elsewhere. */
@@ -104,6 +141,8 @@ export interface GenerateImageOutcome {
     quality?: ImageQuality;
     /** The background that actually ran, for providers that have the notion. */
     background?: ImageBackground;
+    /** The exact size that actually ran, for providers that have the notion. */
+    size?: string;
   };
 }
 
@@ -160,12 +199,17 @@ export async function generateImageToDisk(
     aspectRatio = "1:1",
     quality,
     background,
+    size,
     mode = "image",
     thinking = "auto",
     outputDir = ".",
     outputBaseDir = null,
     inputImages,
   } = options;
+
+  if (size !== undefined) {
+    validateImageSize(size);
+  }
 
   const resolvedDir = resolveOutputDir(outputDir, outputBaseDir);
 
@@ -197,6 +241,7 @@ export async function generateImageToDisk(
     aspectRatio,
     quality,
     background,
+    size,
     mode,
     thinking,
     inputImages: buffers.length > 0 ? buffers : undefined,
@@ -230,6 +275,9 @@ export async function generateImageToDisk(
   const effectiveBackground = result.background ?? background;
   if (effectiveBackground) {
     outcome.settings.background = effectiveBackground;
+  }
+  if (result.size) {
+    outcome.settings.size = result.size;
   }
   if (result.description) {
     outcome.description = result.description;

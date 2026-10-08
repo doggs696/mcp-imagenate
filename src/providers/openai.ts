@@ -47,7 +47,9 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
   const client = new OpenAI({ apiKey });
 
   const generate = async (params: GenerateParams): Promise<GenerateResult> => {
-    const size = resolveSize(params.resolution, params.aspectRatio);
+    // An exact size wins; the resolution table only has 3:2 at 1K, so a true
+    // 16:9 at that scale (e.g. 1536x864) is only reachable this way.
+    const size = params.size ?? resolveSize(params.resolution, params.aspectRatio);
     const quality = params.quality ?? resolveQuality(params.resolution);
     // "auto" lets the model decide, and for a cutout it decides wrong: it
     // paints a checkerboard as if it were drawing transparency. Only
@@ -90,7 +92,7 @@ export function createOpenAIProvider(apiKey: string): ProviderRegistration {
       throw new Error(`No images were returned by ${params.modelId}`);
     }
 
-    return { images, mimeType: "image/png", quality, background };
+    return { images, mimeType: "image/png", quality, background, size };
   };
 
   return {
